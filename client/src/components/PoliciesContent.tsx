@@ -31,7 +31,7 @@ export default function PoliciesContent() {
     <div className="space-y-8">
       <Section title="1. Reservas y pagos">
         <Sub title="Reserva anticipada">
-          Recomendamos reservar con anticipación para garantizar disponibilidad. Antes de pagar, revisa con cuidado la fecha, el plan, el Loving y los adicionales que elegiste.
+          Recomendamos reservar con anticipación para garantizar disponibilidad. Antes de pagar, revisa con cuidado la fecha, la experiencia, el Loving y los adicionales que elegiste.
         </Sub>
         <Sub title="Confirmación de la reserva">
           La reserva queda confirmada con el pago de un anticipo del 35% del valor total. El saldo restante se paga al llegar a Oná, antes de iniciar la experiencia.
@@ -46,11 +46,11 @@ export default function PoliciesContent() {
           items={[
             <><b>Cancelación con 15 días o más de anticipación:</b> se reembolsa el 100% del anticipo.</>,
             <><b>Cancelación con menos de 15 días:</b> no hay reembolso del anticipo.</>,
-            <><b>Cambio de fecha:</b> puedes reprogramar una sola vez, sin costo, si lo solicitas con mínimo 5 días de anticipación a la llegada, sujeto a disponibilidad. La nueva fecha debe usarse dentro de los 30 días siguientes a la fecha original. Si la nueva fecha tiene otro precio (por ejemplo, en temporada), se paga la diferencia.</>,
-            <><b>Si no llegas y no avisas:</b> la reserva se da por utilizada y no hay reembolso ni cambio de fecha.</>,
+            <><b>Cambio de fecha (solo una vez):</b> con 5 días o más de anticipación, sin costo. Con menos de 5 días y hasta un día antes de la llegada, con un recargo de $150.000. Siempre sujeto a disponibilidad. La nueva fecha debe usarse dentro de los 30 días siguientes a la fecha original. Si la nueva fecha tiene otro precio (por ejemplo, en temporada), se paga la diferencia.</>,
+            <><b>El mismo día de la llegada o si no llegas y no avisas:</b> la reserva se da por utilizada y no hay reembolso ni cambio de fecha. Si es por una emergencia médica o una calamidad familiar con soporte (incapacidad o certificado), puedes cambiar la fecha con el recargo de $150.000.</>,
             <><b>Situaciones ajenas a la pareja y a Oná</b>, como paros, derrumbes, cierres de vías o accidentes: se permite cambiar la fecha sin costo, sujeto a disponibilidad.</>,
             "No hay reembolsos por condiciones del clima, lluvias, cortes de luz u otras situaciones externas fuera de nuestro control.",
-            "Oná no se hace responsable por errores de la pareja al reservar (fecha, plan, Loving o adicionales). No se hacen reembolsos por malentendidos sobre lo que incluye un plan cuando está claramente descrito en la página.",
+            "Oná no se hace responsable por errores de la pareja al reservar (fecha, experiencia, Loving o adicionales). No se hacen reembolsos por malentendidos sobre lo que incluye una experiencia cuando está claramente descrito en la página.",
           ]}
         />
       </Section>
@@ -60,7 +60,7 @@ export default function PoliciesContent() {
           Desde las 3:00 p. m. La última hora de llegada es a las 6:00 p. m.; después de esa hora no se hacen ingresos ni se prestan servicios.
         </Sub>
         <Sub title="Salida (check-out)">
-          Antes de las 12:00 a. m. La salida tardía está sujeta a disponibilidad: cada hora adicional cuesta $40.000 y debe pedirse con anticipación. Te pedimos dejar el Loving limpio y en buen estado.
+          Antes de las 12:00 p. m. La salida tardía está sujeta a disponibilidad: cada hora adicional cuesta $40.000 y debe pedirse con anticipación. Te pedimos dejar el Loving limpio y en buen estado.
         </Sub>
       </Section>
 
@@ -70,7 +70,7 @@ export default function PoliciesContent() {
             "Fogata: 6:00 p. m.",
             "Cena: entre 7:30 y 8:00 p. m.",
             "Desayuno Sabor de Mamá: entre 8:30 y 10:00 a. m.",
-            "Almuerzo: bajo pedido y con anticipación, como adicional.",
+            "Almuerzo: a la carta, como adicional. Lo pides directamente en Oná.",
           ]}
         />
       </Section>
@@ -83,10 +83,10 @@ export default function PoliciesContent() {
           Pedimos mantener el volumen bajo en todas las áreas, por el descanso de todas las parejas. <b>No se permiten gritos, discusiones, comportamientos obscenos ni actitudes que incomoden a otros huéspedes o al equipo.</b> El incumplimiento de esta norma puede ser motivo de retiro inmediato sin reembolso.
         </Sub>
         <Sub title="Mascotas">
-          Tu mascota es bienvenida; recomendamos que sea pequeña, siempre que esté bajo tu supervisión, recojas sus desechos y no moleste a otros huéspedes ni dañe las instalaciones.
+          Las mascotas son bienvenidas. Solo está permitido traer una, y que sea pequeña, siempre bajo tu supervisión. Debes traer su comida, sus tacitas y su cama. No pueden subirse a camas ni hamacas. Ten mucho cuidado con los elementos del Loving: los daños se cobran. Recoge sus desechos y cuida que no moleste a otros huéspedes.
         </Sub>
-        <Sub title="Bebidas y snacks">
-          Puedes traer tus propias bebidas, incluidas las alcohólicas, y tus snacks, sin ningún cargo. La cena y el desayuno ya vienen incluidos en tu plan.
+        <Sub title="Alimentos y bebidas">
+          No está permitido el ingreso de alimentos ni bebidas. Si se ingresan alimentos o bebidas, se cobrará un descorche.
         </Sub>
         <div>
           <h4 className="font-bold text-primary text-sm mb-1">Cuidado de los espacios</h4>
@@ -108,7 +108,7 @@ export default function PoliciesContent() {
             "Contamos con cámaras de seguridad solo en áreas comunes, para la tranquilidad de las parejas. Nunca hay cámaras dentro de los Lovings, los baños ni los jacuzzis privados. Las grabaciones de seguridad son confidenciales y solo se usan con ese fin.",
             "Oná no se hace responsable por objetos personales perdidos o dañados. Los objetos olvidados se guardan durante 30 días; si nadie los reclama, se donan o se desechan.",
             "En caso de emergencia, el equipo está disponible las 24 horas.",
-            "Está prohibido ingresar armas de fuego, elementos cortopunzantes, explosivos o sustancias alucinógenas.",
+            "Está prohibido ingresar armas de fuego, elementos cortopunzantes, explosivos o sustancias psicoactivas.",
             "No se toleran faltas de respeto ni agresiones físicas o verbales. Cualquier comportamiento violento será motivo de retiro inmediato sin reembolso y se informará a las autoridades.",
           ]}
         />
@@ -122,7 +122,7 @@ export default function PoliciesContent() {
 
       <Section title="8. Promociones y novedades">
         <P>
-          Al reservar, nos autorizas a escribirte por WhatsApp, correo o redes sociales con promociones, planes de temporada, novedades, obsequios y beneficios de Oná. Puedes dejar de recibirlos cuando quieras: basta con respondernos “no quiero recibir más mensajes” o escribir a onaxperience0@gmail.com.
+          Al reservar, nos autorizas a escribirte por WhatsApp, correo o redes sociales con promociones, experiencias de temporada, novedades, obsequios y beneficios de Oná. Puedes dejar de recibirlos cuando quieras: basta con respondernos “no quiero recibir más mensajes” o escribir a onaxperience0@gmail.com.
         </P>
       </Section>
 
@@ -146,7 +146,7 @@ export default function PoliciesContent() {
           Oná Xperience, San Antonio del Tequendama, Cundinamarca. Correo: onaxperience0@gmail.com. WhatsApp: +57 319 249 7753.
         </Sub>
         <Sub title="Qué datos recogemos">
-          Nombre, documento de identidad, teléfono, correo y los datos de tu reserva (fechas, plan, Loving, adicionales y pagos). Oná no guarda los datos de tu tarjeta.
+          Nombre, documento de identidad, teléfono, correo y los datos de tu reserva (fechas, experiencia, Loving, adicionales y pagos). Oná no guarda los datos de tu tarjeta.
         </Sub>
         <div>
           <h4 className="font-bold text-primary text-sm mb-1">Para qué los usamos</h4>
@@ -169,12 +169,12 @@ export default function PoliciesContent() {
 
       <Section title="11. Quejas y sugerencias">
         <P>
-          Durante tu estadía puedes contarle cualquier inconveniente o sugerencia directamente a nuestro equipo. Después, puedes escribirnos por WhatsApp al +57 319 249 7753 o a onaxperience0@gmail.com, de lunes a domingo, de 8:00 a. m. a 5:00 p. m.
+          Durante tu estadía puedes contarle cualquier inconveniente o sugerencia directamente a nuestro equipo. Después, puedes escribirnos por WhatsApp al +57 319 249 7753 o a onaxperience0@gmail.com, de lunes a domingo, de 8:00 a. m. a 8:00 p. m.
         </P>
       </Section>
 
       <p className="text-sm text-primary font-bold leading-relaxed">
-        Al confirmar tu reserva, aceptas haber leído y estar de acuerdo con los requisitos y políticas de Oná.
+        Al confirmar tu reserva, aceptas haber leído y estar de acuerdo con las normas y políticas de Oná.
       </p>
       <p className="text-sm text-stone-500 italic">
         Gracias por ayudarnos a cuidar este espacio. Que tu experiencia en Oná sea mágica.
