@@ -1621,11 +1621,7 @@ export default function BookingPage() {
                                       {format(range.from, "dd MMM", {
                                         locale: es,
                                       })}{" "}
-                                      {selectedTypeId === 1 && (
-                                        selectedPlan?.tipo === "pasadia"
-                                          ? <> Pasadía</>
-                                          : <>({days} Días / {nights}{" "}{nights === 1 ? "Noche" : "Noches"})</>
-                                      )}
+                                      {selectedTypeId === 1 && (selectedPlan?.tipo === "pasadia" && <> Pasadía</>)}
                                     </span>
                                   ) : (
                                     <span>Selecciona tu fecha</span>
@@ -2243,11 +2239,7 @@ export default function BookingPage() {
                     {selectedCampingId ? (
                       <span className="text-xs text-accent font-bold uppercase tracking-wider">
                         {initialCamping.name}
-                        {initialCamping.typeId === 1 && (
-                          selectedPlan?.tipo === "pasadia"
-                            ? <> Pasadía</>
-                            : <> ({days} Días / {nights}{" "}{nights === 1 ? "Noche" : "Noches"})</>
-                        )}
+                        {initialCamping.typeId === 1 && (selectedPlan?.tipo === "pasadia" && <> Pasadía</>)}
                       </span>
                     ) : (
                       <span className="text-xs text-white/30 italic">
