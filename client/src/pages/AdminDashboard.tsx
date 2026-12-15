@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
+import { NotasPanel, NotasSeccionBar, NotasReserva } from "@/components/NotasPanel";
 import {
   Table,
   TableBody,
@@ -117,6 +118,17 @@ export default function AdminDashboard() {
 
   const [selectedReservas, setSelectedReservas] = useState<number[]>([]);
   const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
+  const [activeTab, setActiveTab] = useState("reservas");
+  const goNota = (n: any) => {
+    setViewMode("list");
+    if (n.referencia) {
+      const r = reservas.find((x) => x.referencia === n.referencia);
+      setActiveTab("reservas");
+      if (r) { setSelectedReserva(r); setIsModalOpen(true); }
+    } else {
+      setActiveTab(n.seccion && n.seccion !== "general" ? n.seccion : "notas");
+    }
+  };
   const [calFilter, setCalFilter] = useState<"all" | "reserved" | "blocked" | "free">("all");
   const [currentMonth, setCurrentMonth] = useState(new Date());
 
@@ -1246,7 +1258,7 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <Tabs defaultValue="reservas" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           {viewMode === "list" && (
             <TabsList className="flex flex-wrap gap-1 mb-8 bg-stone-100 rounded-xl p-1 h-auto">
               <TabsTrigger value="reservas" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">Reservas</TabsTrigger>
@@ -1259,7 +1271,12 @@ export default function AdminDashboard() {
               <TabsTrigger value="unit-blocks" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">Inhabilitar</TabsTrigger>
               <TabsTrigger value="inicio" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">Inicio</TabsTrigger>
               <TabsTrigger value="tarifas" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">Tarifas</TabsTrigger>
+              <TabsTrigger value="notas" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">Notas</TabsTrigger>
             </TabsList>
+          )}
+
+          {viewMode === "list" && activeTab !== "notas" && (
+            <NotasSeccionBar seccion={activeTab} onGo={goNota} />
           )}
 
           {viewMode === "list" ? (
@@ -2056,6 +2073,9 @@ export default function AdminDashboard() {
           </TabsContent>
 
           {/* ── TARIFAS TAB ── */}
+          <TabsContent value="notas">
+            <NotasPanel onGo={goNota} />
+          </TabsContent>
           <TabsContent value="tarifas">
             <div className="bg-white rounded-3xl shadow-sm border border-stone-200 p-8 max-w-3xl mx-auto space-y-8">
               <div>
@@ -2706,6 +2726,7 @@ export default function AdminDashboard() {
             </DialogDescription>
           </DialogHeader>
           
+          {selectedReserva?.referencia && <NotasReserva referencia={selectedReserva.referencia} />}
           <div className="grid grid-cols-1 gap-3 py-4">
             {selectedReserva?.comprobante && (
               <button 
