@@ -426,6 +426,51 @@ function notasValid(req) {
     return false;
   }
 }
+// ---- ONA_PASADIA_V1: un pasadía bloquea también el día anterior ----
+function onaPasadiaNames() {
+  try {
+    const f = path.join(process.env.DATA_DIR || "/home/u211298421/data/api", "plans.json");
+    const plans = JSON.parse(fs.readFileSync(f, "utf-8"));
+    return new Set(plans.filter((p) => p && p.tipo === "pasadia").map((p) => p.nombre));
+  } catch (e) {
+    return new Set();
+  }
+}
+function onaDay(v) {
+  if (v instanceof Date) return v.toISOString().substring(0, 10);
+  return String(v).substring(0, 10);
+}
+function onaAddDays(d, n) {
+  const t = new Date(d + "T12:00:00Z");
+  t.setUTCDate(t.getUTCDate() + n);
+  return t.toISOString().substring(0, 10);
+}
+function onaEffective(plan, ini, fin, names) {
+  const a = onaDay(ini);
+  let b = onaDay(fin);
+  const ok = /^\d{4}-\d{2}-\d{2}$/;
+  if (!ok.test(a) || !ok.test(b)) return [a, b];
+  if (!names.has(plan)) return [a, b];
+  const d1 = onaAddDays(a, 1);
+  if (b < d1) b = d1;
+  return [onaAddDays(a, -1), b];
+}
+async function onaPasadiaChoque(unidad, plan, ini, fin) {
+  try {
+    const names = onaPasadiaNames();
+    if (names.size === 0) return false;
+    const [na, nb] = onaEffective(plan, ini, fin, names);
+    const r = await pool.query("SELECT plan, fecha_inicio, fecha_fin FROM reservas WHERE unidad = $1 AND estado != 3", [unidad]);
+    return r.rows.some((row) => {
+      if (!row.fecha_inicio || !row.fecha_fin) return false;
+      const [ra, rb] = onaEffective(row.plan, row.fecha_inicio, row.fecha_fin, names);
+      return ra < nb && rb > na;
+    });
+  } catch (e) {
+    console.error("Error en regla de pasadia:", e);
+    return false;
+  }
+}
 function registerNotasRoutes(app2) {
   const SECCIONES = ["general", "reservas", "planes", "campings", "addons", "descuentos", "bloqueos", "plan-blocks", "unit-blocks", "inicio", "tarifas"];
   app2.post("/api/login.php", (req, res, next) => {
@@ -538,8 +583,19 @@ async function registerRoutes(httpServer2, app2) {
       const unidadId = req.query.unidadId;
       const campingData = fs.existsSync(campingsFile) ? JSON.parse(fs.readFileSync(campingsFile, "utf-8")) : [];
       const requestedUnit = unidadId ? campingData.find((camping) => camping.id === Number(unidadId))?.name : null;
-      const result = requestedUnit ? await pool.query("SELECT fecha_inicio, fecha_fin, unidad FROM reservas WHERE estado != 3 AND unidad = $1", [requestedUnit]) : await pool.query("SELECT fecha_inicio, fecha_fin, unidad FROM reservas WHERE estado != 3");
-      res.json(result.rows);
+      const result = requestedUnit ? await pool.query("SELECT fecha_inicio, fecha_fin, unidad, plan FROM reservas WHERE estado != 3 AND unidad = $1", [requestedUnit]) : await pool.query("SELECT fecha_inicio, fecha_fin, unidad, plan FROM reservas WHERE estado != 3");
+      let salida = result.rows.map((r) => ({ fecha_inicio: r.fecha_inicio, fecha_fin: r.fecha_fin, unidad: r.unidad }));
+      try {
+        const pasNames = onaPasadiaNames();
+        salida = result.rows.map((r) => {
+          if (!pasNames.has(r.plan) || !r.fecha_inicio || !r.fecha_fin) return { fecha_inicio: r.fecha_inicio, fecha_fin: r.fecha_fin, unidad: r.unidad };
+          const ef = onaEffective(r.plan, r.fecha_inicio, r.fecha_fin, pasNames);
+          return { fecha_inicio: ef[0] + "T12:00:00.000Z", fecha_fin: ef[1] + "T12:00:00.000Z", unidad: r.unidad };
+        });
+      } catch (e) {
+        console.error("Error aplicando regla de pasadia en ocupacion:", e);
+      }
+      res.json(salida);
     } catch (error) {
       console.error("Database Error:", error);
       res.status(500).json({ error: error.message });
@@ -714,6 +770,12 @@ async function registerRoutes(httpServer2, app2) {
           error: "Esta unidad ya se encuentra reservada para las fechas seleccionadas."
         });
       }
+      if (await onaPasadiaChoque(unidad, plan, fecha_inicio, fecha_fin)) {
+        return res.status(400).json({
+          success: false,
+          error: "Esta unidad no est\u00e1 disponible para esas fechas por un pasad\u00eda cercano."
+        });
+      }
       const camping = unidad.split(" ")[0];
       const referencia = `MAN-${Math.random().toString(36).substr(2, 6).toUpperCase()}`;
       const saldo = Math.max(0, total - abono);
@@ -774,6 +836,12 @@ async function registerRoutes(httpServer2, app2) {
         return res.status(400).json({
           success: false,
           error: "Esta unidad ya se encuentra reservada o bloqueada para las fechas seleccionadas."
+        });
+      }
+      if (await onaPasadiaChoque(unidad, plan, fecha_inicio, fecha_fin)) {
+        return res.status(400).json({
+          success: false,
+          error: "Esta unidad no est\u00e1 disponible para esas fechas por un pasad\u00eda cercano."
         });
       }
       const ubFile = path.join(process.env.DATA_DIR || "/home/u211298421/data/api", "unit-blocks.json");
