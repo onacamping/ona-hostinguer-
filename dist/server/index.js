@@ -506,6 +506,24 @@ async function registerRoutes(httpServer2, app2) {
   await ensurePostgresSchema();
   await ensureNotasTable();
   registerNotasRoutes(app2);
+  // ---- ONA_GUARD_V1: todo /api exige login del panel salvo lo público ----
+  const ONA_PUBLIC_ANY = new Set([
+    "/login.php", "/logout.php", "/check-session.php", "/get-ocupacion.php",
+    "/crear-reserva.php", "/confirmar-pago", "/validate-discount"
+  ]);
+  const ONA_PUBLIC_GET = new Set([
+    "/addons", "/campings", "/settings", "/tarifas", "/plans/active",
+    "/plan-blocks", "/unit-blocks"
+  ]);
+  app2.use("/api", (req, res, next) => {
+    const p = req.path.replace(/\/+$/, "") || "/";
+    if (req.method === "OPTIONS") return next();
+    if (ONA_PUBLIC_ANY.has(p)) return next();
+    if ((req.method === "GET" || req.method === "HEAD") && (ONA_PUBLIC_GET.has(p) || p.startsWith("/media/"))) return next();
+    if (notasValid(req)) return next();
+    res.set("Cache-Control", "no-store");
+    return res.status(401).json({ error: "No autorizado" });
+  });
   app2.get("/api/listar-reservas.php", async (req, res) => {
     try {
       const result = await pool.query("SELECT * FROM reservas ORDER BY created_at DESC");
