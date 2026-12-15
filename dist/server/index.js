@@ -381,25 +381,72 @@ async function ensureNotasTable() {
     console.error("Error creando tabla notas:", e);
   }
 }
+// ---- ONA_NOTAS_V2: sesión propia para las notas ----
+import { createHmac as notasHmac, randomBytes as notasRandom, timingSafeEqual as notasEq } from "node:crypto";
+import notasOs from "node:os";
+let NOTAS_SECRET = null;
+function notasSecret() {
+  if (NOTAS_SECRET) return NOTAS_SECRET;
+  const dir = path.join(notasOs.homedir(), "data");
+  const file = path.join(dir, "notas-secret.key");
+  try {
+    const v = fs.readFileSync(file, "utf8").trim();
+    if (v.length >= 32) { NOTAS_SECRET = v; return v; }
+  } catch (e) {
+  }
+  const nuevo = notasRandom(32).toString("hex");
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(file, nuevo, { mode: 384 });
+  } catch (e) {
+    console.error("No se pudo guardar la clave de notas:", e);
+  }
+  NOTAS_SECRET = nuevo;
+  return nuevo;
+}
+function notasSign(d) {
+  return notasHmac("sha256", notasSecret()).update(d).digest("base64url");
+}
+function notasIssue() {
+  const body = Buffer.from(JSON.stringify({ exp: Date.now() + 8 * 60 * 60 * 1e3 })).toString("base64url");
+  return body + "." + notasSign(body);
+}
+function notasValid(req) {
+  const raw = String(req.headers.cookie || "").split(";").map((c) => c.trim()).find((c) => c.startsWith("ona_notas="));
+  if (!raw) return false;
+  const parts = raw.slice(10).split(".");
+  const body = parts[0], sig = parts[1];
+  if (!body || !sig) return false;
+  const a = Buffer.from(sig), b = Buffer.from(notasSign(body));
+  if (a.length !== b.length || !notasEq(a, b)) return false;
+  try {
+    const d = JSON.parse(Buffer.from(body, "base64url").toString());
+    return !!d.exp && d.exp > Date.now();
+  } catch (e) {
+    return false;
+  }
+}
 function registerNotasRoutes(app2) {
   const SECCIONES = ["general", "reservas", "planes", "campings", "addons", "descuentos", "bloqueos", "plan-blocks", "unit-blocks", "inicio", "tarifas"];
-  const requireNotasSession = async (req, res, next) => {
-    try {
-      const phpFile = path.join(process.cwd(), "server", "api", "check-session.php");
-      const { stdout } = await execa("php", [phpFile], {
-        shell: true,
-        env: {
-          REQUEST_METHOD: "GET",
-          CONTENT_TYPE: "application/json",
-          REMOTE_ADDR: req.ip,
-          HTTP_USER_AGENT: req.get("user-agent") || "",
-          COOKIE: req.get("cookie") || ""
+  app2.post("/api/login.php", (req, res, next) => {
+    const j = res.json.bind(res);
+    res.json = (body) => {
+      try {
+        if (body && body.success === true) {
+          res.append("Set-Cookie", "ona_notas=" + notasIssue() + "; Path=/; Max-Age=28800; HttpOnly; Secure; SameSite=Lax");
         }
-      });
-      const s = JSON.parse(stdout);
-      if (s && s.logged_in) return next();
-    } catch (e) {
-    }
+      } catch (e) {
+      }
+      return j(body);
+    };
+    next();
+  });
+  app2.post("/api/logout.php", (req, res, next) => {
+    res.append("Set-Cookie", "ona_notas=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
+    next();
+  });
+  const requireNotasSession = (req, res, next) => {
+    if (notasValid(req)) return next();
     res.set("Cache-Control", "no-store");
     return res.status(401).json({ error: "No autorizado" });
   };
