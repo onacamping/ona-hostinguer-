@@ -365,8 +365,100 @@ async function ensurePostgresSchema() {
     console.error("Error creating media_files table:", error);
   }
 }
+// ---- ONA_NOTAS_V1: notas internas del panel ----
+async function ensureNotasTable() {
+  try {
+    await pool.query(`CREATE TABLE IF NOT EXISTS notas (
+      id SERIAL PRIMARY KEY,
+      texto TEXT NOT NULL,
+      autor VARCHAR(100) NOT NULL,
+      seccion VARCHAR(50) NOT NULL DEFAULT 'general',
+      referencia VARCHAR(50),
+      resuelta BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMP DEFAULT (NOW() AT TIME ZONE 'America/Bogota')
+    )`);
+  } catch (e) {
+    console.error("Error creando tabla notas:", e);
+  }
+}
+function registerNotasRoutes(app2) {
+  const SECCIONES = ["general", "reservas", "planes", "campings", "addons", "descuentos", "bloqueos", "plan-blocks", "unit-blocks", "inicio", "tarifas"];
+  const requireNotasSession = async (req, res, next) => {
+    try {
+      const phpFile = path.join(process.cwd(), "server", "api", "check-session.php");
+      const { stdout } = await execa("php", [phpFile], {
+        shell: true,
+        env: {
+          REQUEST_METHOD: "GET",
+          CONTENT_TYPE: "application/json",
+          REMOTE_ADDR: req.ip,
+          HTTP_USER_AGENT: req.get("user-agent") || "",
+          COOKIE: req.get("cookie") || ""
+        }
+      });
+      const s = JSON.parse(stdout);
+      if (s && s.logged_in) return next();
+    } catch (e) {
+    }
+    res.set("Cache-Control", "no-store");
+    return res.status(401).json({ error: "No autorizado" });
+  };
+  const COLS = "id, texto, autor, seccion, referencia, resuelta, to_char(created_at, 'YYYY-MM-DD HH24:MI') AS fecha";
+  app2.get("/api/notas", requireNotasSession, async (req, res) => {
+    try {
+      const r = await pool.query("SELECT " + COLS + " FROM notas ORDER BY id DESC LIMIT 2000");
+      res.set("Cache-Control", "no-store");
+      res.json(r.rows);
+    } catch (e) {
+      console.error("Error leyendo notas:", e);
+      res.status(500).json({ error: "Error al leer las notas" });
+    }
+  });
+  app2.post("/api/notas", requireNotasSession, async (req, res) => {
+    try {
+      const b = req.body || {};
+      const texto = String(b.texto || "").trim().slice(0, 2000);
+      const autor = String(b.autor || "").trim().slice(0, 60);
+      const seccion = SECCIONES.includes(b.seccion) ? b.seccion : "general";
+      const referencia = b.referencia ? String(b.referencia).trim().slice(0, 50) : null;
+      if (!texto || !autor) return res.status(400).json({ error: "Falta el texto o el nombre del autor" });
+      const r = await pool.query(
+        "INSERT INTO notas (texto, autor, seccion, referencia) VALUES ($1, $2, $3, $4) RETURNING " + COLS,
+        [texto, autor, seccion, referencia]
+      );
+      res.json(r.rows[0]);
+    } catch (e) {
+      console.error("Error creando nota:", e);
+      res.status(500).json({ error: "Error al guardar la nota" });
+    }
+  });
+  app2.patch("/api/notas/:id", requireNotasSession, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      if (!id) return res.status(400).json({ error: "Id inválido" });
+      const r = await pool.query("UPDATE notas SET resuelta = $1 WHERE id = $2 RETURNING " + COLS, [!!(req.body && req.body.resuelta), id]);
+      res.json(r.rows[0] || null);
+    } catch (e) {
+      console.error("Error actualizando nota:", e);
+      res.status(500).json({ error: "Error al actualizar la nota" });
+    }
+  });
+  app2.delete("/api/notas/:id", requireNotasSession, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      if (!id) return res.status(400).json({ error: "Id inválido" });
+      await pool.query("DELETE FROM notas WHERE id = $1", [id]);
+      res.json({ success: true });
+    } catch (e) {
+      console.error("Error borrando nota:", e);
+      res.status(500).json({ error: "Error al borrar la nota" });
+    }
+  });
+}
 async function registerRoutes(httpServer2, app2) {
   await ensurePostgresSchema();
+  await ensureNotasTable();
+  registerNotasRoutes(app2);
   app2.get("/api/listar-reservas.php", async (req, res) => {
     try {
       const result = await pool.query("SELECT * FROM reservas ORDER BY created_at DESC");
