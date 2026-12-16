@@ -118,7 +118,7 @@ export default function BookingPage() {
   const [idNumber, setIdNumber] = useState("");
   const [phone, setPhone] = useState("");
   const [observations, setObservations] = useState("");
-  const [arrivalTime, setArrivalTime] = useState("3:00 PM");
+  const [arrivalTime, setArrivalTime] = useState("");
   const [showPolicies, setShowPolicies] = useState(false);
   const [acceptedPolicies, setAcceptedPolicies] = useState(false);
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
@@ -166,9 +166,16 @@ export default function BookingPage() {
     fechaFin: string | null;
     precios: Record<string, number>;
     incluye: string[];
+    arrivalTimes?: string[];
+    checkOutTime?: string;
   };
 
   const [dynamicPlans, setDynamicPlans] = useState<DynamicPlan[]>([]);
+  const fmtHora = (t: string) => {
+    const [h, m] = t.split(":").map(Number);
+    return (h % 12 || 12) + ":" + String(m).padStart(2, "0") + (h < 12 ? " a. m." : " p. m.");
+  };
+  useEffect(() => { setArrivalTime(""); }, [selectedPlanId]);
 
   type UnitBlock = {
     id: string;
@@ -359,7 +366,7 @@ export default function BookingPage() {
       const extraHeight =
         (addonLines.length > 0 ? 60 + addonLines.length * 28 : 0) +
         (observationLines > 0 ? 75 + observationLines * 22 : 0);
-      const canvasHeight = 1000 + extraHeight;
+      const canvasHeight = 1000 + extraHeight + (arrivalTime ? 45 : 0);
 
       const canvas = document.createElement("canvas");
       canvas.width = 800;
@@ -406,6 +413,7 @@ export default function BookingPage() {
             ? format(range.from, "dd 'de' MMMM yyyy", { locale: es })
             : "---",
         },
+        ...(arrivalTime ? [{ label: "Hora de llegada", value: hora12(arrivalTime) }] : []),
         {
           label: "Check-out",
           value: range.to
@@ -490,7 +498,7 @@ export default function BookingPage() {
       ctx.fillStyle = "#5C4033";
       ctx.font = "bold 14px Arial";
       ctx.fillText(
-        "Check-in: 3:00 PM - 6:00 PM  |  Check-out: antes de 11:30 AM",
+        (arrivalTime ? "" : "Check-in: 3:00 PM - 6:00 PM  |  ") + "Check-out: antes de " + (selectedPlan?.checkOutTime ? hora12(selectedPlan.checkOutTime) : "11:30 AM"),
         100,
         y + 60,
       );
@@ -1082,6 +1090,14 @@ export default function BookingPage() {
     }
 
     setShowPolicies(false);
+    if ((selectedPlan?.arrivalTimes?.length ?? 0) > 0 && !selectedPlan!.arrivalTimes!.includes(arrivalTime)) {
+      toast({
+        title: "Falta la hora de llegada",
+        description: "Por favor elige a qué hora llegarás.",
+        variant: "destructive",
+      });
+      return;
+    }
     setIsBooking(true);
     try {
       // Verificar si se seleccionó adicional de noche extra para extender la fecha de fin
@@ -1116,6 +1132,7 @@ export default function BookingPage() {
           email: email,
           cedula: idNumber,
           observaciones: observations.trim() || null,
+          horaLlegada: arrivalTime || null,
           discountCode: discountResult?.valid ? discountCode.trim().toUpperCase() : null,
         }),
       });
@@ -1596,10 +1613,6 @@ export default function BookingPage() {
                             4. Fechas y Llegada
                           </h2>
                         </div>
-                        <div className="bg-stone-50 p-4 rounded-2xl border border-stone-100 flex items-center gap-2 text-sm text-stone-500">
-                          <Info className="w-4 h-4 text-accent" />
-                          <span>Check-in: 3:00 PM | Check-out: 12:00 AM</span>
-                        </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           <div className="space-y-3">
                             <Label className="text-xs uppercase tracking-[0.2em] font-bold text-stone-400">
@@ -1691,15 +1704,7 @@ export default function BookingPage() {
                               onValueChange={setArrivalTime}
                               className="grid grid-cols-2 sm:grid-cols-3 gap-2"
                             >
-                              {[
-                                "3:00 PM",
-                                "3:30 PM",
-                                "4:00 PM",
-                                "4:30 PM",
-                                "5:00 PM",
-                                "5:30 PM",
-                                "6:00 PM",
-                              ].map((time) => (
+{(selectedPlan?.arrivalTimes?.length ? selectedPlan.arrivalTimes : ["15:00","15:30","16:00","16:30","17:00","17:30","18:00"]).map((time) => (
                                 <Label
                                   key={time}
                                   className={cn(
@@ -1724,7 +1729,7 @@ export default function BookingPage() {
                                       )}
                                     />
                                     <span className="text-xs font-medium">
-                                      {time}
+                                      {fmtHora(time)}
                                     </span>
                                   </div>
                                   {arrivalTime === time && (
@@ -2399,4 +2404,8 @@ export default function BookingPage() {
       )}
     </div>
   );
+}
+
+function hora12(t: string) {
+  return new Date("1970-01-01T" + t + ":00").toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" });
 }

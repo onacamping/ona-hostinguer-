@@ -153,6 +153,8 @@ async function ensurePostgresSchema() {
     // Add cedula column if it doesn't exist yet (migration for existing databases)
     await pool.query(`ALTER TABLE reservas ADD COLUMN IF NOT EXISTS cedula VARCHAR(50)`);
     await pool.query(`ALTER TABLE reservas ADD COLUMN IF NOT EXISTS observaciones TEXT`);
+    await pool.query(`ALTER TABLE reservas ADD COLUMN IF NOT EXISTS hora_llegada VARCHAR(10)`);
+    await pool.query(`ALTER TABLE reservas ADD COLUMN IF NOT EXISTS hora_salida VARCHAR(10)`);
   } catch (error) {
     console.error("Error ensuring PostgreSQL schema:", error);
   }
@@ -472,6 +474,18 @@ export async function registerRoutes(
     }
   });
 
+  const guardarHoraSalida = async (plan: any, referencia: string) => {
+    try {
+      const planes: any[] = JSON.parse(fs.readFileSync(path.join(process.env.DATA_DIR || "/home/u211298421/data/api", "plans.json"), "utf-8"));
+      const p = planes.find((x) => String(x.nombre || "").trim() === String(plan || "").trim() || String(x.id) === String(plan));
+      if (p && /^\d{2}:\d{2}$/.test(p.checkOutTime || "")) {
+        await pool.query("UPDATE reservas SET hora_salida = $1 WHERE referencia = $2", [p.checkOutTime, referencia]);
+      }
+    } catch (e: any) {
+      console.error("hora_salida:", e.message);
+    }
+  };
+
   app.post("/api/crear-reserva-manual.php", async (req, res) => {
     const { nombre, email, telefono, cedula, unidad, fecha_inicio, fecha_fin, plan, total, abono, estado, observaciones, adicionales } = req.body;
     
@@ -531,6 +545,7 @@ export async function registerRoutes(
           cedula ? String(cedula).trim() : null
         ]
       );
+      await guardarHoraSalida(req.body.plan, referencia);
 
       res.json({ success: true, referencia });
     } catch (error: any) {
@@ -541,7 +556,7 @@ export async function registerRoutes(
 
   // Customer reservation endpoint with plan block and unit availability validation
   app.post("/api/crear-reserva.php", async (req, res) => {
-    const { plan, camping, unidad, fecha_inicio, fecha_fin, adicionales, total, nombre, telefono, email, cedula, autoAsignada, observaciones, discountCode } = req.body;
+    const { plan, camping, unidad, fecha_inicio, fecha_fin, adicionales, total, nombre, telefono, email, cedula, autoAsignada, observaciones, discountCode, horaLlegada } = req.body;
     
     if (!plan || !camping || !unidad || !fecha_inicio || !fecha_fin || !nombre || !telefono || !email) {
       return res.status(400).json({ success: false, error: "Datos incompletos" });
@@ -703,8 +718,8 @@ export async function registerRoutes(
 
       await pool.query(
         `INSERT INTO reservas (
-          plan, camping, unidad, fecha_inicio, fecha_fin, total, abono, saldo, nombre, telefono, email, estado, referencia, adicionales, created_at, cedula, observaciones
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+          plan, camping, unidad, fecha_inicio, fecha_fin, total, abono, saldo, nombre, telefono, email, estado, referencia, adicionales, created_at, cedula, observaciones, hora_llegada
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
         [
           plan,
           camping,
@@ -722,9 +737,11 @@ export async function registerRoutes(
           adicionales ? JSON.stringify(adicionales) : null,
           createdAt,
           cedula || null,
-          observaciones ? String(observaciones).trim() : null
+          observaciones ? String(observaciones).trim() : null,
+          horaLlegada ? String(horaLlegada).slice(0, 10) : null
         ]
       );
+      await guardarHoraSalida(req.body.plan, referencia);
 
       res.json({ success: true, referencia });
     } catch (error: any) {
@@ -1576,9 +1593,14 @@ export async function registerRoutes(
     }
   });
 
+  const cleanArrivalTimes = (t: any): string[] | null =>
+    Array.isArray(t)
+      ? Array.from(new Set(t.map((x: any) => String(x)).filter((x: string) => /^\d{2}:\d{2}$/.test(x)))).sort()
+      : null;
+
   app.post("/api/plans", (req, res) => {
     try {
-      const { nombre, eslogan, descripcion, tipo, icono, color, precios, incluye, fechaInicio, fechaFin, preventa, desactivarOtros, bannerImage } = req.body;
+      const { nombre, eslogan, descripcion, tipo, icono, color, precios, incluye, fechaInicio, fechaFin, preventa, desactivarOtros, bannerImage, arrivalTimes, checkOutTime } = req.body;
 
       if (!nombre || !eslogan || !tipo || !precios) {
         return res.status(400).json({ success: false, error: "Datos incompletos" });
@@ -1640,6 +1662,8 @@ export async function registerRoutes(
         fechaFin: tipo === "temporada" ? fechaFin : null,
         precios,
         incluye: incluye || [],
+        arrivalTimes: cleanArrivalTimes(arrivalTimes) || [],
+        checkOutTime: /^\d{2}:\d{2}$/.test(checkOutTime || "") ? checkOutTime : "",
         bannerImage: bannerImage || null,
         createdAt: new Date().toISOString()
       };
@@ -1656,7 +1680,7 @@ export async function registerRoutes(
   app.put("/api/plans/:id", (req, res) => {
     try {
       const { id } = req.params;
-      const { nombre, eslogan, descripcion, tipo, icono, color, precios, incluye, fechaInicio, fechaFin, preventa, estado, desactivarOtros, bannerImage } = req.body;
+      const { nombre, eslogan, descripcion, tipo, icono, color, precios, incluye, fechaInicio, fechaFin, preventa, estado, desactivarOtros, bannerImage, arrivalTimes, checkOutTime } = req.body;
 
       const plans = readPlans();
       const planIndex = plans.findIndex((p: any) => p.id === id);
@@ -1708,6 +1732,8 @@ export async function registerRoutes(
         fechaFin: tipo === "temporada" ? (fechaFin ?? plans[planIndex].fechaFin) : null,
         precios: precios ?? plans[planIndex].precios,
         incluye: incluye ?? plans[planIndex].incluye,
+        arrivalTimes: cleanArrivalTimes(arrivalTimes) ?? (plans[planIndex].arrivalTimes || []),
+        checkOutTime: checkOutTime === undefined ? (plans[planIndex].checkOutTime || "") : (/^\d{2}:\d{2}$/.test(checkOutTime || "") ? checkOutTime : ""),
         bannerImage: bannerImage !== undefined ? bannerImage : (plans[planIndex].bannerImage || null),
         updatedAt: new Date().toISOString()
       };

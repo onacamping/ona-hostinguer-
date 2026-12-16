@@ -97,6 +97,8 @@ type Reserva = {
   estado: number;
   adicionales: string[] | null;
   observaciones?: string | null;
+  hora_llegada?: string | null;
+  hora_salida?: string | null;
   created_at?: string;
   comprobante?: string;
 };
@@ -238,6 +240,7 @@ export default function AdminDashboard() {
     fechaFin: string | null;
     precios: Record<string, number>;
     incluye: string[];
+    arrivalTimes?: string[];
     createdAt: string;
   };
 
@@ -314,6 +317,8 @@ export default function AdminDashboard() {
     precios: { "1": 0, "2": 0, "3": 0 } as Record<string, number>,
     incluye: [] as string[],
     newIncluye: "",
+    arrivalTimes: [] as string[],
+    newArrivalTime: "14:00",
     bannerImage: ""
   });
 
@@ -698,6 +703,8 @@ export default function AdminDashboard() {
       precios: { "1": 0, "2": 0, "3": 0 },
       incluye: [],
       newIncluye: "",
+      arrivalTimes: [],
+      newArrivalTime: "14:00",
       bannerImage: ""
     });
     setEditingPlan(null);
@@ -720,6 +727,8 @@ export default function AdminDashboard() {
       precios: plan.precios || { "1": 0, "2": 0, "3": 0 },
       incluye: plan.incluye || [],
       newIncluye: "",
+      arrivalTimes: plan.arrivalTimes || [],
+      newArrivalTime: "14:00",
       bannerImage: (plan as any).bannerImage || ""
     });
     setIsPlanModalOpen(true);
@@ -756,6 +765,8 @@ export default function AdminDashboard() {
         preventa: planForm.tipo === "preventa",
         precios: planForm.precios,
         incluye: planForm.incluye,
+        arrivalTimes: planForm.arrivalTimes,
+        checkOutTime: (planForm as any).checkOutTime,
         desactivarOtros: planForm.desactivarOtros,
         bannerImage: planForm.bannerImage || null
       };
@@ -954,7 +965,7 @@ export default function AdminDashboard() {
     const extraHeight =
       (addonNames.length > 0 ? 60 + addonNames.length * 28 : 0) +
       (observationLines > 0 ? 75 + observationLines * 22 : 0);
-    const canvasHeight = 1000 + extraHeight + cedulaRow * 45;
+    const canvasHeight = 1000 + extraHeight + cedulaRow * 45 + (receiptReserva.hora_llegada ? 45 : 0);
 
     const canvas = document.createElement("canvas");
     canvas.width = 800;
@@ -1003,6 +1014,7 @@ export default function AdminDashboard() {
       { label: "Alojamiento", value: receiptReserva.camping || "---" },
       { label: "Unidad asignada", value: receiptReserva.unidad || "---" },
       { label: "Check-in", value: formatDate(receiptReserva.fecha_inicio) },
+      ...(receiptReserva.hora_llegada ? [{ label: "Hora de llegada", value: new Date("1970-01-01T" + receiptReserva.hora_llegada + ":00").toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" }) }] : []),
       { label: "Check-out", value: formatDate(receiptReserva.fecha_fin) },
       { label: "Total", value: `$${(receiptReserva.total || 0).toLocaleString()} COP` },
       { label: "Abono", value: `$${(receiptReserva.abono || 0).toLocaleString()} COP` },
@@ -1077,7 +1089,7 @@ export default function AdminDashboard() {
     ctx.fillRect(50, y + 20, 700, 120);
     ctx.fillStyle = "#5C4033";
     ctx.font = "bold 14px Arial";
-    ctx.fillText("Check-in: 3:00 PM - 6:00 PM  |  Check-out: antes de 11:30 AM", 100, y + 60);
+    ctx.fillText((receiptReserva.hora_llegada ? "" : "Check-in: 3:00 PM - 6:00 PM  |  ") + "Check-out: antes de " + (receiptReserva.hora_salida ? new Date("1970-01-01T" + receiptReserva.hora_salida + ":00").toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" }) : "11:30 AM"), 100, y + 60);
     ctx.fillStyle = "#6B7280";
     ctx.font = "12px Arial";
     ctx.fillText("El saldo pendiente se cancela al llegar a Oná.", 100, y + 90);
@@ -1403,6 +1415,7 @@ export default function AdminDashboard() {
                             {reserva.cedula && (
                               <span className="text-[10px] text-stone-400">CC: {reserva.cedula}</span>
                             )}
+{reserva.hora_llegada && (<span className="text-[10px] text-stone-400">Llegada: {new Date("1970-01-01T" + reserva.hora_llegada + ":00").toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" })}</span>)}
                           </div>
                         </TableCell>
                         <TableCell>
@@ -3959,6 +3972,58 @@ export default function AdminDashboard() {
                   ))}
                 </div>
               )}
+            </div>
+
+            {/* Horas de llegada */}
+            <div className="space-y-3">
+              <Label className="text-xs uppercase tracking-wider font-bold text-stone-500">Horas de llegada</Label>
+              <p className="text-xs text-stone-500">El cliente podrá elegir a qué hora llegará. Si no añades ninguna, no se le preguntará.</p>
+              <div className="flex gap-2">
+                <Input
+                  type="time"
+                  className="rounded-xl flex-1"
+                  value={planForm.newArrivalTime}
+                  onChange={(e) => setPlanForm({...planForm, newArrivalTime: e.target.value})}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="rounded-xl"
+                  onClick={() => {
+                    const t = planForm.newArrivalTime;
+                    if (!t || planForm.arrivalTimes.includes(t)) return;
+                    setPlanForm({...planForm, arrivalTimes: [...planForm.arrivalTimes, t].sort()});
+                  }}
+                >
+                  <Plus className="w-4 h-4 mr-1" /> Añadir hora de llegada
+                </Button>
+              </div>
+              {planForm.arrivalTimes.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {planForm.arrivalTimes.map((t) => (
+                    <Badge key={t} variant="secondary" className="px-3 py-1 flex items-center gap-2">
+                      {t}
+                      <button
+                        type="button"
+                        onClick={() => setPlanForm({...planForm, arrivalTimes: planForm.arrivalTimes.filter((x) => x !== t)})}
+                        className="text-red-500 hover:text-red-700"
+                      >
+                        <XCircle className="w-3 h-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-xs uppercase tracking-wider font-bold text-stone-500">Hora de salida (check-out)</Label>
+              <Input
+                type="time"
+                className="rounded-xl"
+                value={(planForm as any).checkOutTime ?? (editingPlan as any)?.checkOutTime ?? ""}
+                onChange={(e) => setPlanForm({...planForm, checkOutTime: e.target.value} as any)}
+              />
             </div>
 
             {/* Banner Image Toggle */}

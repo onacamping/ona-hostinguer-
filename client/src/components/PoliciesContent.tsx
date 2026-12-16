@@ -56,11 +56,11 @@ export default function PoliciesContent() {
       </Section>
 
       <Section title="3. Llegada y salida">
-        <Sub title="Llegada (check-in)">
-          Desde las 3:00 p. m. La última hora de llegada es a las 6:00 p. m.; después de esa hora no se hacen ingresos ni se prestan servicios.
+        <Sub title="Llegada">
+          Después de las 6:00 p. m. no se hacen ingresos ni se prestan servicios.
         </Sub>
         <Sub title="Salida (check-out)">
-          Antes de las 12:00 p. m. La salida tardía está sujeta a disponibilidad: cada hora adicional cuesta $40.000 y debe pedirse con anticipación. Te pedimos dejar el Loving limpio y en buen estado.
+          La hora de salida depende de tu experiencia y aparece en tu comprobante. La salida tardía está sujeta a disponibilidad: cada hora adicional cuesta $40.000 y debe pedirse con anticipación. Te pedimos dejar el Loving limpio y en buen estado.
         </Sub>
       </Section>
 
